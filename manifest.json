@@ -1,0 +1,21 @@
+{
+  "short_name": "ZANZI",
+  "name": "ZANZI HOTEL Investment",
+  "description": "Private Tiered Investment & Task Management",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/C5A059/000000?text=ZANZI",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/C5A059/000000?text=ZANZI+HOTEL",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "./index.html",
+  "display": "standalone",
+  "theme_color": "#070708",
+  "background_color": "#070708"
+}

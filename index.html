@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZANZI HOTEL | Private Investment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <style>
+        :root { --gold: #C5A059; --dark: #0A0A0B; }
+        body { background-color: var(--dark); color: #e5e7eb; font-family: 'Inter', sans-serif; }
+        .gold-text { color: var(--gold); }
+        .gold-bg { background-color: var(--gold); }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(197, 160, 89, 0.2); }
+        .dashboard-section { display: none; }
+        .active { display: block; }
+    </style>
+</head>
+<body>
+
+<div id="login-gate" class="fixed inset-0 z-[200] bg-black flex items-center justify-center p-6">
+    <div class="w-full max-w-sm text-center">
+        <h1 class="text-3xl font-serif tracking-[0.3em] gold-text mb-8">ZANZI</h1>
+        <div class="space-y-4">
+            <input type="email" id="email" placeholder="Email Address" class="w-full p-4 bg-zinc-900 border border-zinc-800 rounded-lg outline-none">
+            <input type="password" id="pass" placeholder="Access Code" class="w-full p-4 bg-zinc-900 border border-zinc-800 rounded-lg outline-none">
+            <button onclick="handleAuth()" class="w-full gold-bg text-black font-bold p-4 rounded-lg uppercase tracking-widest text-sm">Authorize Entry</button>
+        </div>
+    </div>
+</div>
+
+<nav class="glass p-4 sticky top-0 z-50 flex justify-between items-center">
+    <div class="font-serif gold-text tracking-widest font-bold">ZANZI HOTEL</div>
+    <div id="user-role" class="text-[9px] border border-gold px-2 py-1 rounded text-gold uppercase">Employee</div>
+</nav>
+
+<div class="max-w-xl mx-auto p-4 pb-24">
+    
+    <section id="employee-dash" class="dashboard-section active space-y-6">
+        <div class="glass p-8 rounded-3xl text-center">
+            <p class="text-[10px] uppercase text-gray-500 tracking-widest">Internal Wallet Balance</p>
+            <h1 id="emp-balance" class="text-4xl font-bold my-2">0.00 <span class="text-sm font-light">ETB</span></h1>
+            <button onclick="requestPayout()" class="mt-4 text-[10px] border border-gold/40 px-6 py-2 rounded-full gold-text hover:bg-gold hover:text-black transition">WITHDRAW TO TELEBIRR</button>
+        </div>
+
+        <h3 class="gold-text font-bold text-xs uppercase tracking-widest border-b border-gold/10 pb-2">Active Bed Tiers</h3>
+        <div id="tier-grid" class="space-y-4">
+            </div>
+    </section>
+
+    <section id="manager-dash" class="dashboard-section space-y-6">
+        <h3 class="gold-text font-bold text-sm uppercase">Review Station</h3>
+        <div id="pending-list" class="space-y-3">
+            <p class="text-gray-600 text-xs text-center py-10">Searching for pending verifications...</p>
+        </div>
+    </section>
+
+    <section id="admin-dash" class="dashboard-section space-y-4">
+        <div class="glass p-6 rounded-2xl border-l-4 border-green-600">
+            <p class="text-[10px] text-gray-400 uppercase">Master Liquidity</p>
+            <h2 class="text-2xl font-bold">10,000,000.00 ETB</h2>
+        </div>
+        <div class="glass p-6 rounded-2xl">
+            <h3 class="text-gold text-xs font-bold mb-4">PAYOUT QUEUE (+251960079007)</h3>
+            <div id="admin-payouts" class="text-xs text-gray-500">No active withdrawal requests.</div>
+        </div>
+    </section>
+</div>
+
+<div id="video-overlay" class="fixed inset-0 bg-black z-[100] hidden flex-col items-center justify-center p-6 text-center">
+    <div class="w-full max-w-lg">
+        <div class="flex justify-between items-end mb-4">
+            <h2 id="task-name" class="text-gold font-serif text-xl">Standard Bed</h2>
+            <div id="timer" class="text-4xl font-bold text-gold">5</div>
+        </div>
+        <div class="aspect-video bg-zinc-900 rounded-2xl border-2 border-gold flex items-center justify-center relative overflow-hidden">
+            <i class="fas fa-bed text-gold/10 fa-5x"></i>
+            <video id="task-video" class="absolute inset-0 w-full h-full object-cover opacity-60" muted playsinline>
+                <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+            </video>
+        </div>
+    </div>
+</div>
+
+<div class="fixed bottom-0 left-0 right-0 glass border-t border-gold/20 p-4 flex justify-around">
+    <button onclick="switchTab('employee-dash')" class="text-center text-gold"><i class="fas fa-bed mb-1"></i><p class="text-[9px]">Tasks</p></button>
+    <button onclick="switchTab('manager-dash')" class="text-center text-gray-500"><i class="fas fa-tasks mb-1"></i><p class="text-[9px]">Manager</p></button>
+    <button onclick="switchTab('admin-dash')" class="text-center text-gray-500"><i class="fas fa-shield-halved mb-1"></i><p class="text-[9px]">Admin</p></button>
+</div>
+
+<script>
+const supabase = supabase.createClient(SB_CONFIG.URL, SB_CONFIG.KEY);
+let currentUser = null;
+
+async function handleAuth() {
+    const { data, error } = await supabase.auth.signInWithPassword({
+        email: document.getElementById('email').value,
+        password: document.getElementById('pass').value
+    });
+    if (error) alert(error.message);
+    else {
+        document.getElementById('login-gate').style.display = 'none';
+        loadUserProfile(data.user.id);
+    }
+}
+
+async function loadUserProfile(id) {
+    const { data } = await supabase.from('profiles').select('*').eq('id', id).single();
+    currentUser = data;
+    document.getElementById('user-role').innerText = data.role;
+    document.getElementById('emp-balance').innerText = data.balance.toLocaleString() + " ETB";
+    initTiers();
+    if(data.role === 'manager') loadPendingReviews();
+}
+
+const tiers = [
+    { name: 'Standard', price: 5000, reward: 166.67 },
+    { name: 'Presidential', price: 500000, reward: 16666.67 }
+];
+
+function initTiers() {
+    const grid = document.getElementById('tier-grid');
+    grid.innerHTML = tiers.map(t => `
+        <div class="glass p-4 rounded-xl flex justify-between items-center">
+            <div>
+                <p class="text-[10px] text-gold font-bold uppercase">${t.name} Suite</p>
+                <h4 class="font-bold">${t.price.toLocaleString()} ETB</h4>
+                <p class="text-[9px] text-gray-500">Daily Return: ${t.reward.toLocaleString()} ETB</p>
+            </div>
+            <button onclick="startTask('${t.name}', ${t.reward})" class="gold-bg text-black text-[10px] font-bold px-4 py-2 rounded uppercase">Start 5s View</button>
+        </div>
+    `).join('');
+}
+
+function startTask(name, reward) {
+    const overlay = document.getElementById('video-overlay');
+    const video = document.getElementById('task-video');
+    document.getElementById('task-name').innerText = name + " Bed";
+    overlay.classList.replace('hidden', 'flex');
+    video.play();
+    
+    let time = 5;
+    const count = setInterval(async () => {
+        time--;
+        document.getElementById('timer').innerText = time;
+        if(time <= 0) {
+            clearInterval(count);
+            video.pause();
+            overlay.classList.replace('flex', 'hidden');
+            await supabase.from('proof_of_work').insert({ 
+                employee_id: currentUser.id, 
+                tier_name: name, 
+                reward_amount: reward 
+            });
+            alert("Verification submitted for Manager approval.");
+        }
+    }, 1000);
+}
+
+async function approveWork(id, empId, amt) {
+    await supabase.rpc('approve_and_pay', { p_id: id, emp_id: empId, amount: amt });
+    alert("Funds released to employee.");
+    loadPendingReviews();
+}
+
+function switchTab(id) {
+    document.querySelectorAll('.dashboard-section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
